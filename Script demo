@@ -1,0 +1,41 @@
+#!/bin/bash
+
+# Проверка на права суперпользователя
+if [[ $EUID -ne 0 ]]; then
+   echo "Запусти скрипт от имени root (через sudo)"
+   exit 1
+fi
+
+# 1. Изменение имени машины
+HOSTNAME="ISP"
+hostnamectl set-hostname $HOSTNAME
+sed -i "s/127.0.1.1.*/127.0.1.1\t$HOSTNAME/" /etc/hosts
+
+# 2. Настройка сетевых интерфейсов
+cat <<EOF > /etc/network/interfaces
+# Local Loopback
+auto lo
+iface lo inet loopback
+
+# eth0 - Получение IP по DHCP
+auto eth0
+allow-hotplug eth0
+iface eth0 inet dhcp
+
+# eth1 - Статика (пример: 192.168.1.1/24)
+auto eth1
+iface eth1 inet static
+    address 192.168.1.1
+    netmask 255.255.255.0
+
+# eth2 - Статика (пример: 10.0.0.1/24)
+auto eth2
+iface eth2 inet static
+    address 10.0.0.1
+    netmask 255.255.255.0
+EOF
+
+# 3. Перезапуск сетевой службы
+systemctl restart networking
+
+echo "Готово. Имя хоста изменено на $HOSTNAME, интерфейсы настроены."
